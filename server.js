@@ -6,12 +6,12 @@ require("dotenv").config();
 
 const app = express();
 
-// Middleware
-app.use(cors()); // Temporary for local testing
+
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Contact Schema
+
 const contactSchema = new mongoose.Schema({
     name: {
         type: String,
@@ -34,20 +34,20 @@ const contactSchema = new mongoose.Schema({
     }
 });
 
-// Contact Model
+
 const Contact = mongoose.model("Contact", contactSchema);
 
-// Test Route
+
 app.get("/", (req, res) => {
     res.send("Portfolio Backend is Running!");
 });
 
-// Contact Form API
+
 app.post("/api/contact", async (req, res) => {
     try {
         const { name, email, message } = req.body;
 
-        // Check empty fields
+        
         if (!name || !email || !message) {
             return res.status(400).json({
                 success: false,
@@ -55,7 +55,7 @@ app.post("/api/contact", async (req, res) => {
             });
         }
 
-        // Save message in MongoDB
+        
         const newContact = new Contact({
             name,
             email,
@@ -79,7 +79,7 @@ app.post("/api/contact", async (req, res) => {
     }
 });
 
-// Connect MongoDB and Start Server
+
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
         console.log("MongoDB Connected Successfully!");
