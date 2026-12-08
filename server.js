@@ -6,35 +6,34 @@ require("dotenv").config();
 
 const app = express();
 
-// Middleware
-app.use(cors()); // Temporary for local testing
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Contact Schema
-const contactSchema = new mongoose.Schema({
-    name: {
-        type: String,
-        required: true,
-        trim: true
-    },
-    email: {
-        type: String,
-        required: true,
-        trim: true
-    },
-    message: {
-        type: String,
-        required: true,
-        trim: true
-    },
-    createdAt: {
-        type: Date,
-        default: Date.now
+// Connect to MongoDB when a request arrives
+app.use(async (req, res, next) => {
+    try {
+        if (mongoose.connection.readyState !== 1) {
+            await mongoose.connect(process.env.MONGO_URI);
+        }
+        next();
+    } catch (error) {
+        console.error("MongoDB Connection Failed:", error.message);
+        res.status(500).json({
+            success: false,
+            message: "Database connection failed."
+        });
     }
 });
 
-// Contact Model
+// Contact Schema
+const contactSchema = new mongoose.Schema({
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, trim: true },
+    message: { type: String, required: true, trim: true },
+    createdAt: { type: Date, default: Date.now }
+});
+
 const Contact = mongoose.model("Contact", contactSchema);
 
 // Test Route
@@ -47,7 +46,6 @@ app.post("/api/contact", async (req, res) => {
     try {
         const { name, email, message } = req.body;
 
-        // Check empty fields
         if (!name || !email || !message) {
             return res.status(400).json({
                 success: false,
@@ -55,7 +53,6 @@ app.post("/api/contact", async (req, res) => {
             });
         }
 
-        // Save message in MongoDB
         const newContact = new Contact({
             name,
             email,
@@ -79,15 +76,12 @@ app.post("/api/contact", async (req, res) => {
     }
 });
 
-// Connect MongoDB and Start Server
-mongoose.connect(process.env.MONGO_URI)
-    .then(() => {
-        console.log("MongoDB Connected Successfully!");
-
-        app.listen(process.env.PORT || 5000, () => {
-            console.log("Server running on port 5000");
-        });
-    })
-    .catch((error) => {
-        console.log("MongoDB Connection Failed:", error.message);
+// Local server for VS Code testing
+if (require.main === module) {
+    app.listen(process.env.PORT || 5000, () => {
+        console.log("Server running on port 5000");
     });
+}
+
+// Export Express app for Vercel
+module.exports = app;
